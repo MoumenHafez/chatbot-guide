@@ -150,3 +150,9 @@ https://github.com/MoumenHafez/chatbot-guide
 
 **لو عايز تستخدم OpenAI بدل Claude**، ضيف للرسالة:
 `حوّل الجزء الخاص بـ Claude في bot.py إلى OpenAI API حسب أحدث توثيق رسمي، وعدّل test_bot.py و requirements.txt.`
+
+## لو ظهرت أي مشكلة
+
+ابعتلي على الميل: **[contact@moumenhafez.com](mailto:contact@moumenhafez.com)**
+
+اكتب نص الخطأ والخطوة اللي وقفت عندها، ومن غير أي مفاتيح أو توكن أو بيانات عملاء.
