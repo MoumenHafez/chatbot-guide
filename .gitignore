@@ -1,0 +1,4 @@
+.env
+chats.log
+__pycache__/
+.venv/
