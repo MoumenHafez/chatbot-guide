@@ -2,3 +2,5 @@
 chats.log
 __pycache__/
 .venv/
+info.local.txt
+instructions.local.txt

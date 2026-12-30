@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>إعداد بوت خدمة العملاء</title>
+  <style>
+    :root { color-scheme:light; --green:#176b55; --ink:#19231f; --muted:#66736d; --line:#dce5e0; --bg:#f4f7f5; }
+    * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 Tahoma,Arial,sans-serif; }
+    main { width:min(940px,calc(100% - 28px)); margin:28px auto 60px; } h1 { margin:0 0 6px; font-size:27px; }
+    h2 { margin:0 0 6px; font-size:19px; } p { margin:0 0 14px; color:var(--muted); }
+    .lead { margin-bottom:20px; } .notice { padding:12px 14px; border:1px solid #e9d6a0; background:#fff8e6; border-radius:10px; margin:14px 0; }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:18px 0; }
+    .step-tab { text-align:right; background:white; color:var(--muted); border:1px solid var(--line); padding:12px; }
+    .step-tab.active { color:white; background:var(--green); border-color:var(--green); }
+    .step-tab.done { color:#176b55; border-color:#7ab49f; }
+    .step-tab:disabled { opacity:1; cursor:default; }
+    .panel { background:white; border:1px solid var(--line); border-radius:13px; padding:18px; margin:14px 0; }
+    [data-step] { display:none; } [data-step].active { display:block; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    label { display:flex; flex-direction:column; gap:5px; font-size:14px; font-weight:600; }
+    input,textarea,select { width:100%; border:1px solid #cbd6d0; border-radius:8px; padding:10px; font:inherit; color:var(--ink); background:white; }
+    textarea { min-height:130px; resize:vertical; } .wide { grid-column:1/-1; }
+    .toggle { display:flex; flex-direction:row; align-items:center; gap:9px; margin:12px 0; } .toggle input { width:auto; accent-color:var(--green); }
+    .actions,.nav { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; align-items:center; }
+    button { border:0; border-radius:8px; padding:10px 15px; background:var(--green); color:white; cursor:pointer; font:inherit; font-weight:600; }
+    button.secondary { background:#e8efeb; color:#174f40; } button:disabled { opacity:.6; cursor:wait; }
+    a { color:#176b55; } .result { min-height:24px; margin-top:10px; font-size:14px; } .ok { color:#157347; } .bad { color:#b42318; }
+    .small,.status { font-size:13px; color:var(--muted); } .spacer { flex:1; }
+    .chat { min-height:250px; max-height:420px; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--line); border-radius:10px; background:#fbfcfb; }
+    .bubble { max-width:86%; padding:9px 12px; border-radius:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .bubble.user { align-self:flex-start; background:#e2f1ea; } .bubble.bot { align-self:flex-end; background:#edf0ee; }
+    .chat-form { display:flex; gap:8px; margin-top:12px; } .chat-form input { flex:1; min-width:0; }
+    @media(max-width:650px) { .grid { grid-template-columns:1fr; } .wide { grid-column:auto; } .panel { padding:14px; } .step-tab { padding:9px; font-size:12px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>إعداد بوت خدمة العملاء</h1>
+  <p class="lead">هنمشي مع بعض في ٣ مراحل: نجهّز المزوّد، نضيف معلومات الشركة، وبعدها نجرب محادثة.</p>
+  <div class="notice">الإعدادات بتتحفظ محليًا في ملف <code>.env</code> مستثنى من Git. صفحة الإعداد متاحة على جهازك فقط؛ ما تشاركش المفتاح أو ملف الإعدادات.</div>
+  <div id="load-status" class="status">جاري تحميل الإعدادات…</div>
+
+  <nav class="steps" aria-label="مراحل إعداد البوت">
+    <button class="step-tab active" data-tab="1" type="button">١. المزوّد والاتصال</button>
+    <button class="step-tab" data-tab="2" type="button" disabled>٢. معلومات الشركة</button>
+    <button class="step-tab" data-tab="3" type="button" disabled>٣. المحادثة والتجربة</button>
+  </nav>
+
+  <section class="panel active" data-step="1">
+    <h2>اختيار مزوّد الذكاء الاصطناعي وتجهيزه</h2>
+    <p>اختار المزوّد اللي هيكتب الردود. تقدر تحفظ المفتاحين وتبدّل بينهم.</p>
+    <div class="grid">
+      <label>المزوّد المستخدم<select id="AI_PROVIDER"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI</option></select></label>
+      <label>نموذج Claude<input id="MODEL" value="claude-haiku-5-5"></label>
+      <label>نموذج OpenAI<input id="OPENAI_MODEL" value="gpt-6-luna"></label>
+      <label>مفتاح Claude API<input id="ANTHROPIC_API_KEY" type="password" autocomplete="new-password" placeholder="الصق المفتاح هنا"></label>
+      <label>مفتاح OpenAI API<input id="OPENAI_API_KEY" type="password" autocomplete="new-password" placeholder="الصق المفتاح هنا"></label>
+    </div>
+    <div class="actions">
+      <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح Claude</a>
+      <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">الحصول على مفتاح OpenAI</a>
+    </div>
+    <div id="saved-key" class="status"></div><div id="saved-openai-key" class="status"></div>
+    <div class="actions"><button id="test-selected">احفظ واختبر المزوّد المختار</button></div>
+    <div class="result" id="result-provider" aria-live="polite"></div>
+
+    <hr>
+    <h2>قنوات إضافية (اختياري)</h2>
+    <p class="small">تقدر تكمل إعداد الموقع أو البريد أو واتساب هنا. اختبارات القنوات تحفظ الإعدادات الحالية قبل الاختبار.</p>
+    <div class="grid">
+      <label class="wide">دومينات الموقع المسموح بها<input id="WEB_ALLOWED_ORIGINS" placeholder="https://example.com,https://www.example.com"></label>
+    </div>
+    <label class="toggle"><input id="EMAIL_ENABLED" type="checkbox"> فعّل استقبال البريد والرد الآلي</label>
+    <div class="grid">
+      <label>IMAP Host<input id="EMAIL_IMAP_HOST" placeholder="imap.example.com"></label>
+      <label>IMAP Port<input id="EMAIL_IMAP_PORT" value="993" inputmode="numeric"></label>
+      <label>SMTP Host<input id="EMAIL_SMTP_HOST" placeholder="smtp.example.com"></label>
+      <label>SMTP Port<input id="EMAIL_SMTP_PORT" value="465" inputmode="numeric"></label>
+      <label>تشفير SMTP<select id="EMAIL_SMTP_SECURITY"><option value="ssl">SSL (غالبًا 465)</option><option value="starttls">STARTTLS (غالبًا 587)</option></select></label>
+      <label>عنوان البريد<input id="EMAIL_USER" type="email" placeholder="support@example.com"></label>
+      <label>كلمة مرور التطبيق<input id="EMAIL_PASSWORD" type="password" autocomplete="new-password" placeholder="فارغة = الاحتفاظ بالمحفوظ"></label>
+      <label>عنوان الإرسال<input id="EMAIL_FROM" type="email" placeholder="اتركه مثل عنوان البريد لو نفسه"></label>
+      <label>إيميل الموظف للتصعيد<input id="EMAIL_STAFF_EMAIL" type="email" placeholder="staff@example.com"></label>
+      <label>فاصل فحص البريد (ثوانٍ)<input id="EMAIL_POLL_SECONDS" value="30" inputmode="numeric"></label>
+    </div>
+    <div class="status" id="saved-email-password"></div>
+    <div class="actions"><button class="secondary" data-test="email" type="button">اختبر IMAP وSMTP</button></div>
+    <div class="result" id="result-email" aria-live="polite"></div>
+
+    <label class="toggle"><input id="WHATSAPP_ENABLED" type="checkbox"> فعّل قناة واتساب</label>
+    <div class="grid">
+      <label>Access Token<input id="WA_TOKEN" type="password" autocomplete="new-password"></label>
+      <label>Phone Number ID<input id="WA_PHONE_ID"></label>
+      <label>Graph API Version<input id="GRAPH_VERSION" placeholder="vXX.X"></label>
+      <label>رقم الموظف مع كود الدولة<input id="STAFF_NUMBER" placeholder="2010… من غير +"></label>
+      <label>Verify Token<input id="WA_VERIFY_TOKEN" type="password" autocomplete="new-password"></label>
+      <label>App Secret<input id="WA_APP_SECRET" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="status" id="saved-wa-secrets"></div>
+    <div class="actions"><button class="secondary" data-test="whatsapp" type="button">اختبر اتصال Meta</button></div>
+    <div class="result" id="result-whatsapp" aria-live="polite"></div>
+    <p class="small">اختبار Meta يفحص بيانات الاتصال ولا يرسل رسالة.</p>
+    <div class="nav"><span class="spacer"></span><button id="next-1" type="button" disabled>التالي: معلومات الشركة</button></div>
+  </section>
+
+  <section class="panel" data-step="2">
+    <h2>اكتب ملخصًا عن شركتك</h2>
+    <p>اكتب معلومات دقيقة يقدر البوت يعتمد عليها. أي تفاصيل ناقصة أو غير مؤكدة خليه يحوّلها لموظف.</p>
+    <div class="grid">
+      <label class="wide">ملخص الشركة والمعلومات المعتمدة<textarea id="info" placeholder="اسم الشركة ونشاطها، المنتجات أو الخدمات، الأسعار المؤكدة، المواعيد، العنوان، التوصيل، وطريقة الطلب…"></textarea></label>
+      <label class="wide">طريقة الرد وحدود البوت<textarea id="instructions" placeholder="مثال: رد بالعامية المصرية وباختصار. ما تخمّنش أسعارًا أو مواعيد. حوّل الشكاوى وطلبات الاسترجاع لموظف."></textarea></label>
+    </div>
+    <div class="actions"><button id="save-company" type="button">احفظ معلومات الشركة</button></div>
+    <div class="result" id="result-company" aria-live="polite"></div>
+    <div class="nav"><button class="secondary" data-back="1" type="button">السابق</button><span class="spacer"></span><button id="next-2" type="button" disabled>التالي: جرّب المحادثة</button></div>
+  </section>
+
+  <section class="panel" data-step="3">
+    <h2>اتكلم مع البوت وجرّب الردود</h2>
+    <p>المحادثة هنا اختبار بإعداداتك المحفوظة. جرّب سؤالًا معروفًا، وبعده سؤال متابعة لقياس تذكّر السياق.</p>
+    <div class="chat" id="chat" aria-live="polite"><div class="status">ابدأ بسؤال عن معلومة كتبتها في المرحلة السابقة.</div></div>
+    <form class="chat-form" id="chat-form"><input id="chat-input" maxlength="1000" placeholder="اكتب رسالة اختبار" autocomplete="off"><button id="chat-send" type="submit">إرسال</button></form>
+    <div class="actions"><button class="secondary" id="clear-chat" type="button">ابدأ اختبارًا جديدًا</button></div>
+    <div class="nav"><button class="secondary" data-back="2" type="button">السابق</button></div>
+  </section>
+</main>
+
+<script>
+const secretIds=["ANTHROPIC_API_KEY","OPENAI_API_KEY","WA_TOKEN","WA_VERIFY_TOKEN","WA_APP_SECRET","EMAIL_PASSWORD"];
+const allIds=["AI_PROVIDER","ANTHROPIC_API_KEY","OPENAI_API_KEY","MODEL","OPENAI_MODEL","WHATSAPP_ENABLED","WA_TOKEN","WA_PHONE_ID","WA_VERIFY_TOKEN","WA_APP_SECRET","STAFF_NUMBER","GRAPH_VERSION","WEB_ALLOWED_ORIGINS","EMAIL_ENABLED","EMAIL_IMAP_HOST","EMAIL_IMAP_PORT","EMAIL_SMTP_HOST","EMAIL_SMTP_PORT","EMAIL_SMTP_SECURITY","EMAIL_USER","EMAIL_PASSWORD","EMAIL_FROM","EMAIL_STAFF_EMAIL","EMAIL_POLL_SECONDS"];
+let currentStep=1, providerVerified=false, companySaved=false, chatHistory=[];
+const field=id=>document.getElementById(id);
+async function api(path,options={}) { const response=await fetch(path,{headers:{"Content-Type":"application/json"},...options}); const data=await response.json(); if(!response.ok) throw new Error(data.message||data.error||"الطلب ماكملش"); return data; }
+function result(id,message,ok) { const el=field(id); el.textContent=message; el.className=`result ${ok?"ok":"bad"}`; }
+function collectSettings() { const data={info:field("info").value,instructions:field("instructions").value}; for(const id of allIds) data[id]=id==="WHATSAPP_ENABLED"||id==="EMAIL_ENABLED"?(field(id).checked?"1":"0"):field(id).value; return data; }
+async function saveCurrentSettings() { return api("/api/setup/settings",{method:"POST",body:JSON.stringify(collectSettings())}); }
+function showStep(step) { currentStep=step; document.querySelectorAll("[data-step]").forEach(el=>el.classList.toggle("active",Number(el.dataset.step)===step)); document.querySelectorAll("[data-tab]").forEach(el=>{const n=Number(el.dataset.tab);el.classList.toggle("active",n===step);el.classList.toggle("done",n<step);el.disabled=n>step;}); window.scrollTo({top:0,behavior:"smooth"}); }
+async function load() {
+  try { const data=await api("/api/setup/settings");
+    for(const id of allIds){if(secretIds.includes(id))continue;if(id==="WHATSAPP_ENABLED"||id==="EMAIL_ENABLED")field(id).checked=data[id]==="1";else if(data[id]!==undefined)field(id).value=data[id];}
+    field("info").value=data.info||"";field("instructions").value=data.instructions||"";
+    field("saved-key").textContent=data.ANTHROPIC_API_KEY?"مفتاح Claude محفوظ؛ اكتب واحدًا جديدًا لتغييره.":"مافيش مفتاح Claude محفوظ.";
+    field("saved-openai-key").textContent=data.OPENAI_API_KEY?"مفتاح OpenAI محفوظ؛ اكتب واحدًا جديدًا لتغييره.":"مافيش مفتاح OpenAI محفوظ.";
+    field("saved-email-password").textContent=data.EMAIL_PASSWORD?"كلمة مرور البريد محفوظة.":"مافيش كلمة مرور بريد محفوظة.";
+    field("saved-wa-secrets").textContent=["WA_TOKEN","WA_VERIFY_TOKEN","WA_APP_SECRET"].some(k=>data[k])?"فيه أسرار واتساب محفوظة؛ الحقول الفارغة تحتفظ بها.":"أدخل بيانات Meta اللي هتستخدمها.";
+    field("load-status").textContent="الإعدادات جاهزة. اختبر المزوّد الأول للانتقال.";
+  } catch(error){field("load-status").textContent=`تعذر تحميل الإعدادات: ${error.message}`;}
+}
+field("AI_PROVIDER").addEventListener("change",()=>{providerVerified=false;field("next-1").disabled=true;});
+for(const id of ["ANTHROPIC_API_KEY","OPENAI_API_KEY","MODEL","OPENAI_MODEL"])field(id).addEventListener("input",()=>{providerVerified=false;field("next-1").disabled=true;});
+field("test-selected").addEventListener("click",async()=>{const button=field("test-selected"),provider=field("AI_PROVIDER").value;button.disabled=true;result("result-provider","بحفظ الإعدادات وبختبر الاتصال…",true);try{await saveCurrentSettings();const check=await api(`/api/setup/test/${provider==="openai"?"openai":"claude"}`,{method:"POST",body:"{}"});providerVerified=Boolean(check.ok);field("next-1").disabled=!providerVerified;result("result-provider",check.message,providerVerified);}catch(error){providerVerified=false;field("next-1").disabled=true;result("result-provider",error.message,false);}finally{button.disabled=false;}});
+document.querySelectorAll("[data-test]").forEach(button=>button.addEventListener("click",async()=>{const provider=button.dataset.test;button.disabled=true;result(`result-${provider}`,"جاري حفظ الإعدادات والاختبار…",true);try{await saveCurrentSettings();const check=await api(`/api/setup/test/${provider}`,{method:"POST",body:"{}"});result(`result-${provider}`,check.message,check.ok);}catch(error){result(`result-${provider}`,error.message,false);}finally{button.disabled=false;}}));
+field("save-company").addEventListener("click",async()=>{const button=field("save-company");button.disabled=true;try{await saveCurrentSettings();companySaved=true;field("next-2").disabled=false;result("result-company","اتحفظت معلومات الشركة. تقدر تنتقل للمحادثة التجريبية.",true);}catch(error){result("result-company",error.message,false);}finally{button.disabled=false;}});
+field("next-1").addEventListener("click",()=>{if(providerVerified)showStep(2);});field("next-2").addEventListener("click",()=>{if(companySaved)showStep(3);});
+document.querySelectorAll("[data-back]").forEach(button=>button.addEventListener("click",()=>showStep(Number(button.dataset.back))));
+document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{const step=Number(button.dataset.tab);if(step<=currentStep)showStep(step);}));
+function addBubble(text,who){const item=document.createElement("div");item.className=`bubble ${who}`;item.textContent=text;field("chat").append(item);field("chat").scrollTop=field("chat").scrollHeight;}
+field("chat-form").addEventListener("submit",async event=>{event.preventDefault();const text=field("chat-input").value.trim(),button=field("chat-send");if(!text||button.disabled)return;button.disabled=true;field("chat-input").value="";addBubble(text,"user");try{await saveCurrentSettings();const response=await api("/api/setup/test/reply",{method:"POST",body:JSON.stringify({message:text,history:chatHistory})});if(response.handoff){addBubble("البوت هيحوّل المحادثة لموظف (HANDOFF). جرّب سؤالًا موجودًا في معلومات الشركة أو ابدأ اختبارًا جديدًا.","bot");chatHistory=[];}else{const reply=response.reply||response.message;addBubble(reply,"bot");chatHistory.push({role:"user",content:text},{role:"assistant",content:reply});chatHistory=chatHistory.slice(-20);}}catch(error){addBubble(`تعذر الاختبار: ${error.message}`,"bot");}finally{button.disabled=false;field("chat-input").focus();}});
+field("clear-chat").addEventListener("click",()=>{chatHistory=[];field("chat").replaceChildren();const note=document.createElement("div");note.className="status";note.textContent="بدأ اختبار جديد. اكتب رسالة.";field("chat").append(note);});
+load();
+</script>
+</body>
+</html>
